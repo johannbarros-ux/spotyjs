@@ -29,10 +29,11 @@ public abstract class Usuario {
                 && PasswordUtils.verificar(senha, senhaHash);
     }
 
-    public void seguir(Usuario usuario) {
-        if (usuario == null || usuario == this || bloqueado || usuario.bloqueado || seguindo.contains(usuario)) return;
+    public boolean seguir(Usuario usuario) {
+        if (usuario == null || usuario == this || bloqueado || usuario.bloqueado || seguindo.contains(usuario)) return false;
         seguindo.add(usuario);
         usuario.seguidores.add(this);
+        return true;
     }
 
     public void deixarDeSeguir(Usuario usuario) {

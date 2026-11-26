@@ -11,6 +11,11 @@ public class FilaDeReproducao {
             if (posicaoAtual == -1) posicaoAtual = 0;
         }
     }
+    public void selecionar(Musica musica) {
+        int indice = musicas.indexOf(musica);
+        if (indice < 0) throw new IllegalArgumentException("A musica nao esta na fila.");
+        posicaoAtual = indice;
+    }
     public void limpar() { musicas.clear(); posicaoAtual = -1; }
     public void avancar() {
         if (posicaoAtual < musicas.size() - 1) posicaoAtual++;

@@ -1,3 +1,6 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -26,7 +29,14 @@ public class Ouvinte extends Usuario {
         if (playlist != null && playlist.getProprietario() == this && !playlists.contains(playlist)) playlists.add(playlist);
     }
     public boolean baixar(Musica musica) {
-        return musica != null && getPlano() != null && getPlano().permiteDownload() && musica.possuiArquivo();
+        return musica != null && getPlano() != null && getPlano().permiteDownload()
+                && musica.validarFormato() && musica.possuiArquivo();
+    }
+    public boolean baixar(Musica musica, Path destino) throws IOException {
+        if (!baixar(musica)) return false;
+        if (destino == null) throw new IllegalArgumentException("Informe o destino do download.");
+        Files.copy(Path.of(musica.getCaminhoArquivo()), destino);
+        return true;
     }
     public List<Musica> getCurtidas() { return Collections.unmodifiableList(curtidas); }
     public List<Playlist> getPlaylists() { return Collections.unmodifiableList(playlists); }

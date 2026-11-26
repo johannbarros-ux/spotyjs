@@ -2,8 +2,10 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -11,8 +13,16 @@ import java.util.Map;
 
 /** Persistencia local em JSON. O arquivo de dados fica fora de src/. */
 public class AppDataStore {
-    private static final Path ARQUIVO = Path.of("dados", "spotyjs.json");
+    private final Path arquivo;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+    public AppDataStore() {
+        this(Path.of("dados", "spotyjs.json"));
+    }
+
+    AppDataStore(Path arquivo) {
+        this.arquivo = arquivo.toAbsolutePath();
+    }
 
     public void salvar(List<Usuario> usuarios, List<Musica> catalogo) throws IOException {
         Estado estado = new Estado();
@@ -51,13 +61,23 @@ public class AppDataStore {
             }
             estado.usuarios.add(u);
         }
-        Files.createDirectories(ARQUIVO.getParent());
-        Files.writeString(ARQUIVO, gson.toJson(estado), StandardCharsets.UTF_8);
+        Files.createDirectories(arquivo.getParent());
+        Path temporario = Files.createTempFile(arquivo.getParent(), "spotyjs-", ".tmp");
+        try {
+            Files.writeString(temporario, gson.toJson(estado), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporario, arquivo, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(temporario, arquivo, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporario);
+        }
     }
 
     public Dados carregar() throws IOException {
-        if (!Files.exists(ARQUIVO)) return new Dados(new ArrayList<>(), new ArrayList<>());
-        Estado estado = gson.fromJson(Files.readString(ARQUIVO, StandardCharsets.UTF_8), Estado.class);
+        if (!Files.exists(arquivo)) return new Dados(new ArrayList<>(), new ArrayList<>());
+        Estado estado = gson.fromJson(Files.readString(arquivo, StandardCharsets.UTF_8), Estado.class);
         if (estado == null) return new Dados(new ArrayList<>(), new ArrayList<>());
         Map<Integer, Musica> musicas = new HashMap<>();
         List<Musica> catalogo = new ArrayList<>();
@@ -73,7 +93,7 @@ public class AppDataStore {
             if ("CANTOR".equals(r.tipo)) u = new Cantor(r.id, r.nome, r.email, r.senhaHash, plano, r.nomeArtistico);
             else if ("ADMIN".equals(r.tipo)) u = new Administrador(r.id, r.nome, r.email, r.senhaHash, plano, r.nivelAcesso);
             else u = new Ouvinte(r.id, r.nome, r.email, r.senhaHash, plano);
-            u.setBloqueado(r.bloqueado); usuarios.put(u.getId(), u); listaUsuarios.add(u);
+            usuarios.put(u.getId(), u); listaUsuarios.add(u);
         }
         for (UsuarioRegistro r : estado.usuarios) {
             Usuario u = usuarios.get(r.id);
@@ -87,6 +107,7 @@ public class AppDataStore {
                     if (musicas.containsKey(idMusica)) playlist.adicionarMusica(musicas.get(idMusica));
             }
         }
+        for (UsuarioRegistro r : estado.usuarios) usuarios.get(r.id).setBloqueado(r.bloqueado);
         for (MusicaRegistro r : estado.musicas)
             if (r.donoId != 0 && usuarios.get(r.donoId) instanceof Cantor cantor && musicas.containsKey(r.id))
                 cantor.enviarMusica(musicas.get(r.id));

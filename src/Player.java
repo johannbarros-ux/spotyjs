@@ -1,17 +1,18 @@
 import java.io.FileInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import javazoom.jl.decoder.JavaLayerException;
 import javazoom.jl.player.advanced.AdvancedPlayer;
 import javazoom.jl.player.advanced.PlaybackEvent;
 import javazoom.jl.player.advanced.PlaybackListener;
 
 /** Player MP3 real usando JLayer. A reproducao ocorre em uma thread separada. */
 public class Player implements Reproduzivel {
-    private int volume = 50;
     private Reproduzivel conteudoAtual;
     private Musica musicaAtual;
     private AdvancedPlayer playerAudio;
     private Thread threadAudio;
+    private volatile long geracaoAudio;
     private volatile int quadroAtual;
     private volatile boolean pausado;
 
@@ -38,22 +39,33 @@ public class Player implements Reproduzivel {
             System.out.println("Arquivo de audio nao encontrado: " + caminho);
             return;
         }
+        long geracao = ++geracaoAudio;
         pausado = false;
         threadAudio = new Thread(() -> {
             try (FileInputStream entrada = new FileInputStream(caminho)) {
-                AdvancedPlayer novoPlayer = new AdvancedPlayer(entrada);
-                synchronized (this) { playerAudio = novoPlayer; }
+                TrackingAdvancedPlayer novoPlayer = new TrackingAdvancedPlayer(entrada);
                 novoPlayer.setPlayBackListener(new PlaybackListener() {
                     @Override public void playbackFinished(PlaybackEvent evento) {
-                        quadroAtual = evento.getFrame();
+                        if (geracao == geracaoAudio) quadroAtual = novoPlayer.getQuadrosReproduzidos();
                     }
                 });
+                synchronized (this) {
+                    if (geracao != geracaoAudio || pausado) return;
+                    playerAudio = novoPlayer;
+                }
                 novoPlayer.play(quadroInicial, Integer.MAX_VALUE);
-                quadroAtual = 0;
+                synchronized (this) {
+                    if (geracao == geracaoAudio && !pausado) quadroAtual = 0;
+                }
             } catch (Exception ex) {
                 System.err.println("Falha ao reproduzir audio: " + ex.getMessage());
             } finally {
-                synchronized (this) { playerAudio = null; }
+                synchronized (this) {
+                    if (geracao == geracaoAudio) {
+                        playerAudio = null;
+                        threadAudio = null;
+                    }
+                }
             }
         }, "spotyjs-audio");
         threadAudio.setDaemon(true);
@@ -69,9 +81,9 @@ public class Player implements Reproduzivel {
     }
 
     @Override public synchronized void pausar() {
-        if (playerAudio != null) {
+        if (musicaAtual != null && threadAudio != null && threadAudio.isAlive()) {
             pausado = true;
-            playerAudio.close();
+            if (playerAudio != null) playerAudio.stop();
             playerAudio = null;
             System.out.println("Reproducao pausada.");
         } else if (conteudoAtual != null) conteudoAtual.pausar();
@@ -86,10 +98,12 @@ public class Player implements Reproduzivel {
     }
 
     private synchronized void pararAudio() {
+        geracaoAudio++;
         if (playerAudio != null) {
             playerAudio.close();
             playerAudio = null;
         }
+        threadAudio = null;
         if (conteudoAtual != null) conteudoAtual.pausar();
     }
 
@@ -104,12 +118,29 @@ public class Player implements Reproduzivel {
         Musica musica = fila.voltar();
         if (musica != null) reproduzir(musica);
     }
-    public void ajustarVolume(int volume) {
-        if (volume < 0 || volume > 100) throw new IllegalArgumentException("O volume deve estar entre 0 e 100.");
-        this.volume = volume;
-    }
-    public int getVolume() { return volume; }
     public Reproduzivel getConteudoAtual() { return conteudoAtual; }
     public Musica getMusicaAtual() { return musicaAtual; }
     public boolean isPausado() { return pausado; }
+
+    private static class TrackingAdvancedPlayer extends AdvancedPlayer {
+        private volatile int quadrosReproduzidos;
+
+        TrackingAdvancedPlayer(FileInputStream entrada) throws JavaLayerException {
+            super(entrada);
+        }
+
+        @Override protected boolean decodeFrame() throws JavaLayerException {
+            boolean decodificado = super.decodeFrame();
+            if (decodificado) quadrosReproduzidos++;
+            return decodificado;
+        }
+
+        @Override protected boolean skipFrame() throws JavaLayerException {
+            boolean ignorado = super.skipFrame();
+            if (ignorado) quadrosReproduzidos++;
+            return ignorado;
+        }
+
+        int getQuadrosReproduzidos() { return quadrosReproduzidos; }
+    }
 }
