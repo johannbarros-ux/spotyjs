@@ -13,6 +13,10 @@ public class Ouvinte extends Usuario {
         if (musica != null && !curtidas.contains(musica)) curtidas.add(musica);
     }
     public void descurtir(Musica musica) { curtidas.remove(musica); }
+    public void removerMusica(Musica musica) {
+        descurtir(musica);
+        for (Playlist playlist : playlists) playlist.removerMusica(musica);
+    }
     public Playlist criarPlaylist(String nome) {
         Playlist playlist = new Playlist(nome, this);
         playlists.add(playlist);

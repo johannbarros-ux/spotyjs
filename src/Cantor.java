@@ -28,6 +28,10 @@ public class Cantor extends Usuario {
     public void adicionarPlaylist(Playlist playlist) {
         if (playlist != null && playlist.getProprietario() == this && !playlists.contains(playlist)) playlists.add(playlist);
     }
+    public void removerMusica(Musica musica) {
+        musicas.remove(musica);
+        for (Playlist playlist : playlists) playlist.removerMusica(musica);
+    }
     public String getNomeArtistico() { return nomeArtistico; }
     public List<Musica> getMusicas() { return Collections.unmodifiableList(musicas); }
     public List<Playlist> getPlaylists() { return Collections.unmodifiableList(playlists); }

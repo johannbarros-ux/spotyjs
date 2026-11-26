@@ -27,7 +27,7 @@ public class Musica {
 
     public int obterDuracao() { return duracaoSegundos; }
     public boolean validarFormato() {
-        return formato.equals("mp3") || formato.equals("wav") || formato.equals("ogg");
+        return formato.equals("mp3");
     }
     public boolean possuiArquivo() {
         return caminhoArquivo != null && Files.isRegularFile(Path.of(caminhoArquivo));

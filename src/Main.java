@@ -242,8 +242,18 @@ public class Main {
     private static void removerMusica(Administrador admin) {
         listarCatalogo();
         Musica m = buscarMusica(lerInteiro("ID da musica a remover: "));
-        if (admin.removerMusica(m, catalogo)) { salvarDados(); System.out.println("Musica removida."); }
-        else System.out.println("Musica nao encontrada.");
+        if (m == null) {
+            System.out.println("Musica nao encontrada.");
+            return;
+        }
+        for (Usuario usuario : usuarios) {
+            if (usuario instanceof Ouvinte ouvinte) ouvinte.removerMusica(m);
+            else if (usuario instanceof Cantor cantor) cantor.removerMusica(m);
+        }
+        if (admin.removerMusica(m, catalogo)) {
+            salvarDados();
+            System.out.println("Musica removida.");
+        }
     }
     private static Musica buscarMusica(int id) { return catalogo.stream().filter(m -> m.getId() == id).findFirst().orElse(null); }
     private static Usuario buscarUsuario(int id) { return usuarios.stream().filter(u -> u.getId() == id).findFirst().orElse(null); }
