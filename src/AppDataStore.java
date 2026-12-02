@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Persistencia local em JSON. O arquivo de dados fica fora de src/. */
 public class AppDataStore {
     private final Path arquivo;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();

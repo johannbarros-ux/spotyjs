@@ -4,7 +4,6 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/** Utilitarios para armazenar senhas com PBKDF2, salt individual e comparacao segura. */
 public final class PasswordUtils {
     private static final int ITERACOES = 120_000;
     private static final int TAMANHO_CHAVE = 256;

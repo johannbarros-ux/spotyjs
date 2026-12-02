@@ -6,7 +6,6 @@ import javazoom.jl.player.advanced.AdvancedPlayer;
 import javazoom.jl.player.advanced.PlaybackEvent;
 import javazoom.jl.player.advanced.PlaybackListener;
 
-/** Player MP3 real usando JLayer. A reproducao ocorre em uma thread separada. */
 public class Player implements Reproduzivel {
     private Reproduzivel conteudoAtual;
     private Musica musicaAtual;
