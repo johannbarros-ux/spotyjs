@@ -55,13 +55,20 @@ public class Main {
     }
 
     private static boolean criarAdminInicial() {
-        String senha = System.getenv("SPOTYJS_ADMIN_PASSWORD");
-        if (senha == null || senha.length() < 6) {
-            System.err.println("Defina SPOTYJS_ADMIN_PASSWORD com pelo menos 6 caracteres para criar a conta administrativa.");
+        System.out.println("Nenhuma conta administrativa encontrada. Crie uma senha para o administrador.");
+        String senha;
+        do {
+            senha = lerTexto("Senha (minimo 6 caracteres): ");
+            if (senha.length() < 6) System.out.println("A senha precisa ter pelo menos 6 caracteres.");
+        } while (senha.length() < 6);
+
+        try {
+            usuarios.add(new Administrador(proximoIdUsuario++, "Administrador", "admin@spotyjs.com",
+                    PasswordUtils.gerarHash(senha), new Plano("Administrativo", true, 999), "total"));
+        } catch (IllegalArgumentException ex) {
+            System.err.println("Nao foi possivel criar a conta administrativa: " + ex.getMessage());
             return false;
         }
-        usuarios.add(new Administrador(proximoIdUsuario++, "Administrador", "admin@spotyjs.com",
-                PasswordUtils.gerarHash(senha), new Plano("Administrativo", true, 999), "total"));
         System.out.println("Conta administrativa inicial: admin@spotyjs.com");
         return true;
     }

@@ -23,14 +23,11 @@ No Windows, os mesmos comandos funcionam no PowerShell ou terminal do VS Code, d
 - **Cantor:** cadastra faixas MP3 locais, cria playlists e consulta seus seguidores.
 - **Administrador:** consulta usuarios, bloqueia/desbloqueia contas, remove musicas e altera o plano dos ouvintes.
 
-A primeira execucao cria uma conta administrativa se `SPOTYJS_ADMIN_PASSWORD` estiver configurada com pelo menos 6 caracteres. Sem essa variavel, o programa encerra sem criar uma senha padrao.
-
-- Linux/macOS: `export SPOTYJS_ADMIN_PASSWORD='sua-senha'`
-- PowerShell: `$env:SPOTYJS_ADMIN_PASSWORD = 'sua-senha'`
+A primeira execucao pede no terminal uma senha de pelo menos 6 caracteres para criar a conta administrativa. Nao e necessario alterar variaveis de ambiente nem ter permissao de administrador do sistema.
 
 - E-mail: `admin@spotyjs.com`
 
-A senha e armazenada com PBKDF2-HMAC-SHA256 e salt individual. Em um sistema real, a conta inicial e a senha devem ser configuradas fora do codigo.
+A senha e armazenada com PBKDF2-HMAC-SHA256 e salt individual.
 
 ## Catalogo e audio
 O programa carrega automaticamente as tres faixas MP3 que ja estao em `src/musicas/`. O player usa JLayer e executa o audio em uma thread separada.
